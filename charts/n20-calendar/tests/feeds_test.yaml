@@ -1,0 +1,64 @@
+suite: calendar feeds
+templates:
+  - templates/deployment.yaml
+set:
+  cloudflareAccess:
+    teamDomain: https://n20-test.cloudflareaccess.com
+    audience: test-aud
+tests:
+  - it: passes each feed's name and colour, and its link from the Secret (never from values)
+    set:
+      feedsSecret: calendar-feeds
+      feeds:
+        - { name: Work, color: "#2f7d5b", secretKey: work }
+        - { name: iCloud, color: "#c2410c", secretKey: icloud }
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Calendar__Feeds__0__Name, value: Work }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Calendar__Feeds__0__Color, value: "#2f7d5b" }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content:
+            name: Calendar__Feeds__0__Url
+            valueFrom: { secretKeyRef: { name: calendar-feeds, key: work } }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Calendar__Feeds__1__Name, value: iCloud }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content:
+            name: Calendar__Feeds__1__Url
+            valueFrom: { secretKeyRef: { name: calendar-feeds, key: icloud } }
+
+  - it: runs with no feeds (an empty calendar) by default
+    asserts:
+      - notContains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Calendar__Feeds__0__Name }
+          any: true
+
+  - it: refuses feeds without the Secret that holds their links
+    set:
+      feeds: [{ name: Work, secretKey: work }]
+    asserts:
+      - failedTemplate:
+          errorMessage: feedsSecret is required when feeds are set
+
+  - it: refuses a feed without a secretKey
+    set:
+      feedsSecret: calendar-feeds
+      feeds: [{ name: Work }]
+    asserts:
+      - failedTemplate:
+          errorMessage: "feeds[0].secretKey is required"
+
+  - it: passes the refresh interval
+    set:
+      refreshMinutes: 10
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Calendar__RefreshMinutes, value: "10" }

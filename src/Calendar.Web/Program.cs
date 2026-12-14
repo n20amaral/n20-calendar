@@ -1,5 +1,6 @@
 using Calendar.Web.Auth;
 using Calendar.Web.Components;
+using Calendar.Web.Feeds;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,7 +10,25 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents();
 // Private: every request needs the Cloudflare Access token, not just the ones Access lets through.
 builder.Services.AddCloudflareAccessForEverything();
-builder.Services.AddHealthChecks();
+builder.Services.AddOptions<CalendarOptions>()
+    .BindConfiguration(CalendarOptions.Section)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<FeedCache>();
+builder.Services.AddSingleton<FeedRefresher>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<FeedRefresher>());
+// HttpClient logs every request URL by default; a feed URL is a secret, so it gets no loggers.
+builder.Services.AddHttpClient(FeedRefresher.HttpClientName, c =>
+    {
+        c.Timeout = TimeSpan.FromSeconds(30);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("n20-calendar");
+    })
+    .RemoveAllLoggers();
+
+builder.Services.AddHealthChecks()
+    // Not ready until every feed was tried once, so a new pod never shows an empty calendar.
+    .AddCheck<FeedsReadyCheck>("feeds", tags: ["ready"]);
 
 var app = builder.Build();
 

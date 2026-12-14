@@ -37,10 +37,19 @@ spec:
               containerPort: 8080
               protocol: TCP
           env:
+            {{- if eq .Values.mode "public" }}
+            - name: Calendar__Mode
+              value: Public
+            - name: Calendar__PublicTitle
+              value: {{ required "publicTitle is required" .Values.publicTitle | quote }}
+            {{- else if eq .Values.mode "private" }}
             - name: CloudflareAccess__TeamDomain
               value: {{ required "cloudflareAccess.teamDomain is required" .Values.cloudflareAccess.teamDomain | quote }}
             - name: CloudflareAccess__Audience
               value: {{ required "cloudflareAccess.audience is required" .Values.cloudflareAccess.audience | quote }}
+            {{- else }}
+            {{- fail "mode must be private or public" }}
+            {{- end }}
             - name: Calendar__RefreshMinutes
               value: {{ .Values.refreshMinutes | int | quote }}
             {{- if .Values.feeds }}

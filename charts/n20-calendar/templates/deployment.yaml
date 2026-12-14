@@ -41,6 +41,24 @@ spec:
               value: {{ required "cloudflareAccess.teamDomain is required" .Values.cloudflareAccess.teamDomain | quote }}
             - name: CloudflareAccess__Audience
               value: {{ required "cloudflareAccess.audience is required" .Values.cloudflareAccess.audience | quote }}
+            - name: Calendar__RefreshMinutes
+              value: {{ .Values.refreshMinutes | int | quote }}
+            {{- if .Values.feeds }}
+            {{- $secret := required "feedsSecret is required when feeds are set" .Values.feedsSecret }}
+            {{- range $i, $feed := .Values.feeds }}
+            - name: Calendar__Feeds__{{ $i }}__Name
+              value: {{ required (printf "feeds[%d].name is required" $i) $feed.name | quote }}
+            {{- with $feed.color }}
+            - name: Calendar__Feeds__{{ $i }}__Color
+              value: {{ . | quote }}
+            {{- end }}
+            - name: Calendar__Feeds__{{ $i }}__Url
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: {{ required (printf "feeds[%d].secretKey is required" $i) $feed.secretKey }}
+            {{- end }}
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /healthz

@@ -1,14 +1,18 @@
+@* Every cell names its grid area (row/column), so a cell hidden by a browser extension leaves a gap
+   instead of shifting the rest. Avoid class names like "ad": ad blockers hide them. *@
 <div class="week" style="--hours:@(P.Week.Hours.Last - P.Week.Hours.First)">
-    <div class="gh"></div>
-    @foreach (var day in P.Week.Days)
+    <div class="gh" style="grid-area:1/1"></div>
+    @for (var i = 0; i < P.Week.Days.Count; i++)
     {
-        <div class="@(day.Date == P.Today ? "gh today" : "gh")">@P.DayLabel(day.Date)</div>
+        var day = P.Week.Days[i];
+        <div class="@(day.Date == P.Today ? "gh today" : "gh")" style="grid-area:1/@(i + 2)">@P.DayLabel(day.Date)</div>
     }
 
-    <div class="ad-label">all day</div>
-    @foreach (var day in P.Week.Days)
+    <div class="allday-label" style="grid-area:2/1">all day</div>
+    @for (var i = 0; i < P.Week.Days.Count; i++)
     {
-        <div class="ad">
+        var day = P.Week.Days[i];
+        <div class="allday" style="grid-area:2/@(i + 2)">
             @foreach (var e in day.AllDay)
             {
                 <div class="ev" style="--c:@P.ColorOf(e.Source)" title="@e.Title">@e.Title</div>
@@ -16,15 +20,16 @@
         </div>
     }
 
-    <div class="hours">
+    <div class="hours" style="grid-area:3/1">
         @for (var h = P.Week.Hours.First; h < P.Week.Hours.Last; h++)
         {
             <div>@($"{h % 24:00}:00")</div>
         }
     </div>
-    @foreach (var day in P.Week.Days)
+    @for (var i = 0; i < P.Week.Days.Count; i++)
     {
-        <div class="@(day.Date == P.Today ? "col today" : "col")">
+        var day = P.Week.Days[i];
+        <div class="@(day.Date == P.Today ? "col today" : "col")" style="grid-area:3/@(i + 2)">
             @foreach (var b in day.Blocks)
             {
                 var times = Views.Planner.Times(b.Start, b.End);

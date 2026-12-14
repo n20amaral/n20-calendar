@@ -34,7 +34,7 @@ public class CalendarPageTests : IAsyncLifetime
         _factory.Feeds.Serve(WorkUrl, FakeFeeds.Ics(
             ("Daily standup", Utc(14, 9), 30),
             ("Sprint planning", Utc(14, 10), 90),
-            ("Next week", Utc(22, 9), 60)));
+            ("Christmas party", Utc(22, 9), 60)));
         _factory.Feeds.Serve(ICloudUrl, FakeFeeds.Ics(("Gym", Utc(17, 19), 60)));
         return ValueTask.CompletedTask;
     }
@@ -59,7 +59,7 @@ public class CalendarPageTests : IAsyncLifetime
         Assert.Contains("<b>Daily standup</b>", html);
         Assert.Contains("<b>Sprint planning</b>", html);
         Assert.Contains("<b>Gym</b>", html);
-        Assert.DoesNotContain("Next week", html);
+        Assert.DoesNotContain("Christmas party", html);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class CalendarPageTests : IAsyncLifetime
         var html = await Page("/?week=2026-12-21");
 
         Assert.Contains("21 – 27 Dec 2026", html);
-        Assert.Contains("<b>Next week</b>", html);
+        Assert.Contains("<b>Christmas party</b>", html);
         Assert.DoesNotContain("Daily standup", html);
         Assert.DoesNotContain("class=\"now\"", html);
     }
@@ -125,8 +125,8 @@ public class CalendarPageTests : IAsyncLifetime
     public async Task A_failing_calendar_says_since_when_its_events_are_stale()
     {
         await Page("/");
-        _factory.Time.Advance(TimeSpan.FromMinutes(20));
         _factory.Feeds.Fail(ICloudUrl);
+        _factory.Time.Advance(TimeSpan.FromMinutes(20)); // also wakes the 15-minute background refresh
         await _factory.Services.GetRequiredService<FeedRefresher>().RefreshAllAsync(Ct);
 
         var html = await Page("/");

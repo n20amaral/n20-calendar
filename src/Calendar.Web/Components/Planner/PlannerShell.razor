@@ -1,0 +1,99 @@
+@* Design C "Planner": sidebar (month, calendars, sync state, version) beside the week or the agenda. *@
+<div class="shell">
+    <aside class="sidebar">
+        <h1>Calendar</h1>
+
+        <section class="mini" aria-label="@P.MonthTitle">
+            <h4>@P.MonthTitle</h4>
+            <div class="mini-grid">
+                @foreach (var d in new[] { "M", "T", "W", "T", "F", "S", "S" })
+                {
+                    <b>@d</b>
+                }
+                @foreach (var row in P.MonthWeeks)
+                {
+                    var monday = WeekOf(row.First(d => d is not null)!.Value);
+                    foreach (var day in row)
+                    {
+                        if (day is null)
+                        {
+                            <span></span>
+                        }
+                        else
+                        {
+                            <a class="@DayClass(day.Value)" href="@P.WeekHref(monday)">@day.Value.Day</a>
+                        }
+                    }
+                }
+            </div>
+        </section>
+
+        <section class="calendars">
+            <h4>Calendars</h4>
+            <ul>
+                @foreach (var s in P.Sources)
+                {
+                    <li><i style="background:@s.Color"></i>@s.Name@StaleMark(s)</li>
+                }
+            </ul>
+        </section>
+
+        <div class="status">
+            @if (P.LastSync is { } last)
+            {
+                <div>Last sync @P.Clock(last)</div>
+            }
+            else if (P.Sources.Count > 0)
+            {
+                <div>Not synced yet</div>
+            }
+            @if (P.Sources.Count == 0)
+            {
+                <div>No calendars configured</div>
+            }
+            else if (P.AllOk)
+            {
+                <div>All calendars OK</div>
+            }
+            <div><span class="version" title="Running version">@AppVersion.Current</span></div>
+        </div>
+    </aside>
+
+    <main>
+        <nav class="bar">
+            <a class="btn" href="@P.WeekHref(P.Monday.AddDays(-7))" aria-label="Previous week">‹</a>
+            <h2 class="range">@P.Range</h2>
+            <a class="btn" href="@P.WeekHref(P.Monday.AddDays(7))" aria-label="Next week">›</a>
+            <a class="btn" href="@P.Path">Today</a>
+            <span class="views">
+                <a class="@(P.Path == "/" ? "on" : null)" href="/?week=@P.Monday.ToString("yyyy-MM-dd")">Week</a>
+                <a class="@(P.Path == "/agenda" ? "on" : null)" href="/agenda?week=@P.Monday.ToString("yyyy-MM-dd")">Agenda</a>
+            </span>
+        </nav>
+        @ChildContent
+        @* The sidebar is hidden on phones: keep the sync state and version visible there. *@
+        <footer class="phone-only status">
+            @if (P.LastSync is { } synced)
+            {
+                <span>Last sync @P.Clock(synced) · </span>
+            }
+            <span class="version" title="Running version">@AppVersion.Current</span>
+        </footer>
+    </main>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Views.Planner P { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private static DateOnly WeekOf(DateOnly day) => Views.WeekLayout.MondayOf(day);
+
+    private string? DayClass(DateOnly day) =>
+        day == P.Today ? "td" : (day >= P.Monday && day < P.Monday.AddDays(7) ? "wk" : null);
+
+    private RenderFragment? StaleMark(Feeds.FeedSource s) => s.Error is null
+        ? null
+        : s.LastSuccess is { } last
+            ? @<small class="stale">stale since @P.Clock(last)</small>
+            : @<small class="stale">not loaded</small>;
+}

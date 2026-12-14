@@ -56,8 +56,16 @@ public static class IcsParser
         var allDay = !start.HasTime;
         var title = string.IsNullOrWhiteSpace(ev.Summary) ? UntitledTitle : ev.Summary.Trim();
 
-        return new CalendarEvent(source, title, ToOffset(start), ToOffset(end), allDay);
+        return new CalendarEvent(source, title, ToOffset(start), ToOffset(end), allDay, IsBusy(ev));
     }
+
+    /// <summary>
+    /// Free time is TRANSP:TRANSPARENT (iCloud, RFC 5545) or X-MICROSOFT-CDO-BUSYSTATUS:FREE (Outlook, Microsoft 365,
+    /// which mark birthdays and holidays that way). Anything else, tentative and out of office included, is busy.
+    /// </summary>
+    private static bool IsBusy(CalendarEvent_ ev) =>
+        !string.Equals(ev.Properties.Get<string>("TRANSP")?.Trim(), "TRANSPARENT", StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(ev.Properties.Get<string>("X-MICROSOFT-CDO-BUSYSTATUS")?.Trim(), "FREE", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>All-day dates and floating times have no zone: they are kept as written, at offset 0.</summary>
     private static DateTimeOffset ToOffset(CalDateTime value) =>

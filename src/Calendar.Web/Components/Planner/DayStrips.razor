@@ -1,0 +1,86 @@
+@* Design C "day strips" (public): one bar per day, busy spans only. Same sidebar as the private planner,
+   without the calendars. Every position is a percentage of the hours shown, so no JavaScript is needed. *@
+<div class="shell">
+    <aside class="sidebar">
+        <h1>@A.Title</h1>
+        <MiniMonth M="A.Month" />
+        <section class="calendars">
+            <h4>Legend</h4>
+            <ul>
+                <li><i class="busy-key"></i>Busy</li>
+            </ul>
+        </section>
+        <div class="status">
+            <div>Times in @A.Place</div>
+            @if (A.LastSync is { } last)
+            {
+                <div>Updated @A.Clock(last)</div>
+            }
+            <div><span class="version" title="Running version">@AppVersion.Current</span></div>
+        </div>
+    </aside>
+
+    <main>
+        <nav class="bar">
+            <a class="btn" href="@A.Href(A.Monday.AddDays(-Views.Availability.Days))" aria-label="Previous two weeks">‹</a>
+            <h2 class="range">@A.Range</h2>
+            <a class="btn" href="@A.Href(A.Monday.AddDays(Views.Availability.Days))" aria-label="Next two weeks">›</a>
+            <a class="btn" href="/">Today</a>
+        </nav>
+
+        <div class="strips" style="--step:@A.GridStep">
+            <div class="strip-head" aria-hidden="true">
+                <span></span>
+                <div class="scale">
+                    @foreach (var h in A.HourMarks)
+                    {
+                        <i style="left:@A.Left(h * 60)">@($"{h % 24:00}")</i>
+                    }
+                </div>
+            </div>
+            @foreach (var day in A.Rows)
+            {
+                var today = day.Date == A.Today;
+                <div class="@StripClass(day.Date)">
+                    <span class="strip-day">@A.DayLabel(day.Date)</span>
+                    <div class="track">
+                        @if (day.AllDay)
+                        {
+                            <div class="span allday-span">Busy all day</div>
+                        }
+                        else
+                        {
+                            foreach (var s in day.Spans)
+                            {
+                                var times = Views.Availability.Times(s);
+                                <div class="span" style="left:@A.Left(s.From);width:@A.Width(s)" title="Busy @times" aria-label="Busy @times"></div>
+                            }
+                        }
+                        @if (today)
+                        {
+                            <div class="now-v" style="left:@A.NowLeft"></div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <footer class="phone-only status">
+            <span>Times in @A.Place</span>
+            @if (A.LastSync is { } synced)
+            {
+                <span> · Updated @A.Clock(synced)</span>
+            }
+            <span> · </span><span class="version" title="Running version">@AppVersion.Current</span>
+        </footer>
+    </main>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Views.Availability A { get; set; } = default!;
+
+    private string StripClass(DateOnly date) =>
+        "strip"
+        + (date == A.Today ? " today" : "")
+        + (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? " weekend" : "");
+}

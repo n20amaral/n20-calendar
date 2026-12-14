@@ -3,19 +3,33 @@
 @inject Microsoft.Extensions.Options.IOptions<Feeds.CalendarOptions> Options
 @inject TimeProvider Time
 
-<PageTitle>Calendar · @P.Range</PageTitle>
-
-<PlannerShell P="P">
-    @* The grid on desktop; phones get the agenda list instead (CSS). *@
-    <div class="desktop-only"><WeekGrid P="P" /></div>
-    <div class="phone-only"><AgendaList P="P" /></div>
-</PlannerShell>
+@if (A is not null)
+{
+    <PageTitle>@A.Title · @A.Range</PageTitle>
+    <DayStrips A="A" />
+}
+else
+{
+    <PageTitle>Calendar · @P!.Range</PageTitle>
+    <PlannerShell P="P">
+        @* The grid on desktop; phones get the agenda list instead (CSS). *@
+        <div class="desktop-only"><WeekGrid P="P" /></div>
+        <div class="phone-only"><AgendaList P="P" /></div>
+    </PlannerShell>
+}
 
 @code {
     [SupplyParameterFromQuery(Name = "week")] public string? WeekParam { get; set; }
+    [SupplyParameterFromQuery(Name = "from")] public string? FromParam { get; set; }
 
-    private Views.Planner P = default!;
+    private Views.Planner? P;
+    private Views.Availability? A;
 
-    protected override void OnParametersSet() =>
-        P = new Views.Planner(Cache, Options.Value, Time, WeekParam, "/");
+    protected override void OnParametersSet()
+    {
+        if (Options.Value.Mode == Feeds.CalendarMode.Public)
+            A = new Views.Availability(Cache, Options.Value, Time, FromParam);
+        else
+            P = new Views.Planner(Cache, Options.Value, Time, WeekParam, "/");
+    }
 }

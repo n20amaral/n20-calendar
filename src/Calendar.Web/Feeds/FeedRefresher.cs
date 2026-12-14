@@ -48,6 +48,8 @@ public sealed partial class FeedRefresher(
             var ics = await response.Content.ReadAsStringAsync(ct);
             var events = IcsParser.Parse(
                 ics, feed.Name, today.AddDays(-options.Value.DaysBack), today.AddDays(options.Value.DaysAhead));
+            if (options.Value.Mode == CalendarMode.Public)
+                events = BusyOnly(events);
             cache.Loaded(feed.Name, events, now);
             LogLoaded(feed.Name, events.Count);
         }
@@ -70,6 +72,13 @@ public sealed partial class FeedRefresher(
             LogFailed(feed.Name, reason);
         }
     }
+
+    /// <summary>
+    /// The public instance never keeps what an event is or which calendar it came from, not even in memory:
+    /// only the busy times survive.
+    /// </summary>
+    private static List<CalendarEvent> BusyOnly(IReadOnlyList<CalendarEvent> events) =>
+        events.Where(e => e.Busy).Select(e => e with { Title = IcsParser.UntitledTitle, Source = "" }).ToList();
 
     [LoggerMessage(LogLevel.Information, "Feed {Feed}: {Count} events")]
     private partial void LogLoaded(string feed, int count);

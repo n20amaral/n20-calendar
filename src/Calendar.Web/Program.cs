@@ -13,8 +13,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents();
 // Pages are UTF-8: write "–" and "ção" as they are instead of as &#x2013; escapes. Markup characters are still escaped.
 builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
-// Private: every request needs the Cloudflare Access token, not just the ones Access lets through.
-builder.Services.AddCloudflareAccessForEverything();
+if (builder.Configuration.GetValue<CalendarMode>("Calendar:Mode") == CalendarMode.Public)
+{
+    // Public: on the open internet with no login. It only ever holds busy times (FeedRefresher drops the rest).
+    builder.Services.AddAuthentication();
+    builder.Services.AddAuthorization();
+}
+else
+{
+    // Private: every request needs the Cloudflare Access token, not just the ones Access lets through.
+    builder.Services.AddCloudflareAccessForEverything();
+}
 builder.Services.AddOptions<CalendarOptions>()
     .BindConfiguration(CalendarOptions.Section)
     .ValidateDataAnnotations()

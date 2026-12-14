@@ -15,7 +15,15 @@ service:
   type: ClusterIP
   port: 80
 
-# Required: the Cloudflare Access application in front of the whole hostname.
+# private: the full calendar, behind Cloudflare Access (cloudflareAccess is required).
+# public: no login, and the page shows only busy times over two weeks: no titles, calendar names or
+# colours, and events marked free are left out. Run it as a second release on its own hostname.
+mode: private
+
+# Heading of the public page.
+publicTitle: Availability
+
+# Required when mode is private: the Cloudflare Access application in front of the whole hostname.
 # The app checks the Access token on every request too.
 cloudflareAccess:
   teamDomain: ""   # https://<team>.cloudflareaccess.com

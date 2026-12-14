@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -7,7 +6,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace Calendar.Tests;
 
 /// <summary>Kubernetes probes: /healthz (liveness) and /readyz (readiness).</summary>
-public class HealthEndpointTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class HealthEndpointTests(CalendarFactory factory) : IClassFixture<CalendarFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

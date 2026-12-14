@@ -1,5 +1,4 @@
 using Calendar.Web;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Calendar.Tests;
 
@@ -7,7 +6,7 @@ namespace Calendar.Tests;
 /// Every page shows which release is running. CI builds a tag vX.Y.Z with -p:Version=X.Y.Z, which becomes the
 /// assembly's informational version; the SDK appends "+commit" to it, which the page leaves out.
 /// </summary>
-public class AppVersionTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class AppVersionTests(CalendarFactory factory) : IClassFixture<CalendarFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -29,7 +28,7 @@ public class AppVersionTests(WebApplicationFactory<Program> factory) : IClassFix
     [Fact]
     public async Task The_calendar_page_shows_the_running_version_in_the_sidebar()
     {
-        var html = await factory.CreateClient().GetStringAsync("/", Ct);
+        var html = await factory.CreateSignedInClient().GetStringAsync("/", Ct);
 
         Assert.Contains($"<span class=\"version\" title=\"Running version\">{AppVersion.Current}</span>", html);
     }

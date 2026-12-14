@@ -8,6 +8,8 @@ using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Calendar.Web.Auth;
+using Calendar.Web.Feeds;
+using Microsoft.Extensions.Logging;
 
 namespace Calendar.Tests;
 
@@ -20,18 +22,32 @@ public class CalendarFactory : WebApplicationFactory<Program>
     public const string TeamDomain = "https://n20-test.cloudflareaccess.com";
     public const string Audience = "test-aud-tag";
 
+    /// <summary>The calendar feeds the app reads, instead of the internet.</summary>
+    public FakeFeeds Feeds { get; } = new();
+
+    public CapturedLogs Logs { get; } = new();
+
+    /// <summary>Extra settings, e.g. Calendar:Feeds:0:Url, applied before the app starts.</summary>
+    public Dictionary<string, string> Settings { get; } = [];
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("CloudflareAccess:TeamDomain", TeamDomain);
         builder.UseSetting("CloudflareAccess:Audience", Audience);
+        foreach (var (key, value) in Settings)
+            builder.UseSetting(key, value);
+        builder.ConfigureLogging(logging => logging.AddProvider(Logs));
 
         builder.ConfigureTestServices(services =>
+        {
+            services.AddHttpClient(FeedRefresher.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Feeds);
             services.PostConfigure<JwtBearerOptions>(CloudflareAccessDefaults.AuthenticationScheme, o =>
             {
                 var config = new OpenIdConnectConfiguration { Issuer = TeamDomain };
                 config.SigningKeys.Add(TestTokens.SigningKey);
                 o.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(config);
-            }));
+            });
+        });
     }
 
     /// <summary>Sends requests as Cloudflare Access would, with a valid token for <paramref name="email"/>.</summary>

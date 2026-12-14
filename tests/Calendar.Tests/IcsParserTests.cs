@@ -38,10 +38,10 @@ public class IcsParserTests
     }
 
     [Fact]
-    public void An_event_keeps_nothing_but_source_title_times_and_all_day()
+    public void An_event_keeps_nothing_but_source_title_times_all_day_and_busy()
     {
         Assert.Equal(
-            ["AllDay", "End", "Source", "Start", "Title"],
+            ["AllDay", "Busy", "End", "Source", "Start", "Title"],
             typeof(CalendarEvent).GetProperties().Select(p => p.Name).Order());
     }
 
@@ -187,6 +187,51 @@ public class IcsParserTests
             """);
 
         Assert.Equal("Busy", Assert.Single(IcsParser.Parse(ics, "Work", From, To)).Title);
+    }
+
+    [Fact]
+    public void An_event_is_busy_unless_the_feed_marks_it_free()
+    {
+        var ics = Feed("""
+            BEGIN:VEVENT
+            UID:1
+            DTSTART:20261214T090000Z
+            DTEND:20261214T100000Z
+            SUMMARY:Meeting
+            END:VEVENT
+            """, """
+            BEGIN:VEVENT
+            UID:2
+            DTSTART:20261215T090000Z
+            DTEND:20261215T100000Z
+            SUMMARY:Reminder
+            TRANSP:TRANSPARENT
+            END:VEVENT
+            """, """
+            BEGIN:VEVENT
+            UID:3
+            DTSTART;VALUE=DATE:20261216
+            DTEND;VALUE=DATE:20261217
+            SUMMARY:Birthday
+            X-MICROSOFT-CDO-BUSYSTATUS:FREE
+            END:VEVENT
+            """, """
+            BEGIN:VEVENT
+            UID:4
+            DTSTART:20261217T090000Z
+            DTEND:20261217T100000Z
+            SUMMARY:Out of office
+            TRANSP:OPAQUE
+            X-MICROSOFT-CDO-BUSYSTATUS:OOF
+            END:VEVENT
+            """);
+
+        var busy = IcsParser.Parse(ics, "Work", From, To).ToDictionary(e => e.Title, e => e.Busy);
+
+        Assert.True(busy["Meeting"]);
+        Assert.False(busy["Reminder"]);
+        Assert.False(busy["Birthday"]);
+        Assert.True(busy["Out of office"]);
     }
 
     [Fact]

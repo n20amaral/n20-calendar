@@ -1,0 +1,19 @@
+suite: pod disruption budget
+templates:
+  - templates/pdb.yaml
+tests:
+  - it: keeps at least one pod up during node drains
+    release: { name: cal }
+    asserts:
+      - isKind: { of: PodDisruptionBudget }
+      - equal: { path: spec.minAvailable, value: 1 }
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: n20-calendar
+            app.kubernetes.io/instance: cal
+
+  - it: is left out when running a single replica (it would block drains)
+    set: { replicaCount: 1 }
+    asserts:
+      - hasDocuments: { count: 0 }

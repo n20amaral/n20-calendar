@@ -1,0 +1,116 @@
+suite: deployment
+templates:
+  - templates/deployment.yaml
+set:
+  cloudflareAccess:
+    teamDomain: https://n20-test.cloudflareaccess.com
+    audience: test-aud
+chart:
+  appVersion: 1.2.3
+tests:
+  - it: runs the image at the chart's appVersion by default
+    asserts:
+      - isKind: { of: Deployment }
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/n20amaral/n20-calendar:1.2.3
+
+  - it: lets values override image repository and tag
+    set:
+      image: { repository: registry.local/calendar, tag: sha-abc }
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.local/calendar:sha-abc
+
+  - it: runs two replicas by default so a node can fail
+    asserts:
+      - equal: { path: spec.replicas, value: 2 }
+
+  - it: uses replicaCount from values
+    set: { replicaCount: 3 }
+    asserts:
+      - equal: { path: spec.replicas, value: 3 }
+
+  - it: spreads replicas across nodes
+    release: { name: cal }
+    asserts:
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints
+          value:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: ScheduleAnyway
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: n20-calendar
+                  app.kubernetes.io/instance: cal
+
+  - it: exposes port 8080 as http
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content: { name: http, containerPort: 8080, protocol: TCP }
+
+  - it: probes liveness on /healthz and readiness on /readyz
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet
+          value: { path: /healthz, port: http }
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet
+          value: { path: /readyz, port: http }
+
+  - it: runs non-root with a read-only root filesystem, matching the chiseled image
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 1654
+            runAsGroup: 1654
+            fsGroup: 1654
+            seccompProfile: { type: RuntimeDefault }
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+
+  - it: gives the app a writable /tmp since the root filesystem is read-only
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: { name: tmp, mountPath: /tmp }
+      - contains:
+          path: spec.template.spec.volumes
+          content: { name: tmp, emptyDir: {} }
+
+  - it: does not mount a Kubernetes API token (the calendar never talks to the API)
+    asserts:
+      - equal: { path: spec.template.spec.automountServiceAccountToken, value: false }
+
+  - it: has no imagePullSecrets by default
+    asserts:
+      - notExists: { path: spec.template.spec.imagePullSecrets }
+
+  - it: uses imagePullSecrets from values
+    set:
+      imagePullSecrets: [{ name: ghcr-pull }]
+    asserts:
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value: [{ name: ghcr-pull }]
+
+  - it: sets resources from values
+    set:
+      resources:
+        requests: { cpu: 50m, memory: 128Mi }
+        limits: { memory: 256Mi }
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }

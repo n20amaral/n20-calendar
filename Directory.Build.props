@@ -1,0 +1,19 @@
+<Project>
+  <!-- Warnings fail the build, so nullable and analyzer warnings can't pile up in CI. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Fail the build when any package, including transitive ones, has a known
+       moderate, high or critical advisory. -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1902;NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Release builds from a tag vX.Y.Z pass -p:Version=X.Y.Z (see ci.yml); pages show it. -->
+  <PropertyGroup>
+    <Version>0.0.0-dev</Version>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: n20-calendar
+description: Private, view-only calendar that merges several calendars into one view
+type: application
+# Set by CI from the git tag (vX.Y.Z -> X.Y.Z) for both version and appVersion.
+version: 0.0.0-dev
+appVersion: "latest"
+home: https://github.com/n20amaral/n20-calendar
+sources:
+  - https://github.com/n20amaral/n20-calendar

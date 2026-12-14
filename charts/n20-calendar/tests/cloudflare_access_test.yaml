@@ -1,0 +1,30 @@
+suite: cloudflare access
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: passes the Access team domain and audience to the app
+    set:
+      cloudflareAccess:
+        teamDomain: https://n20space.cloudflareaccess.com
+        audience: abc123
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: CloudflareAccess__TeamDomain, value: https://n20space.cloudflareaccess.com }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: CloudflareAccess__Audience, value: abc123 }
+
+  - it: refuses to render without the team domain
+    set:
+      cloudflareAccess: { audience: abc123 }
+    asserts:
+      - failedTemplate:
+          errorMessage: cloudflareAccess.teamDomain is required
+
+  - it: refuses to render without the audience
+    set:
+      cloudflareAccess: { teamDomain: https://n20space.cloudflareaccess.com }
+    asserts:
+      - failedTemplate:
+          errorMessage: cloudflareAccess.audience is required

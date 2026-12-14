@@ -1,0 +1,47 @@
+# Two replicas on different nodes, so the calendar stays up when a node fails. Pages are
+# static server-rendered (no Blazor circuit), so any replica can answer any request.
+replicaCount: 2
+
+image:
+  repository: ghcr.io/n20amaral/n20-calendar
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Needed only if the GHCR package is private, e.g. [{ name: ghcr-pull }].
+imagePullSecrets: []
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Required: the Cloudflare Access application in front of the whole hostname.
+# The app checks the Access token on every request too.
+cloudflareAccess:
+  teamDomain: ""   # https://<team>.cloudflareaccess.com
+  audience: ""     # the Access application's AUD tag
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 96Mi
+  limits:
+    memory: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1654   # "app" user of the chiseled .NET images
+  runAsGroup: 1654
+  fsGroup: 1654
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

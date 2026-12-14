@@ -1,0 +1,30 @@
+suite: service
+templates:
+  - templates/service.yaml
+tests:
+  - it: is a ClusterIP Service on port 80 to the http port (cloudflared points here)
+    asserts:
+      - isKind: { of: Service }
+      - equal: { path: spec.type, value: ClusterIP }
+      - equal:
+          path: spec.ports
+          value: [{ name: http, port: 80, targetPort: http, protocol: TCP }]
+
+  - it: uses service.port from values
+    set:
+      service: { port: 8080 }
+    asserts:
+      - equal: { path: "spec.ports[0].port", value: 8080 }
+
+  - it: needs no session affinity (no circuits; any replica can answer)
+    asserts:
+      - notExists: { path: spec.sessionAffinity }
+
+  - it: selects the calendar pods
+    release: { name: cal }
+    asserts:
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: n20-calendar
+            app.kubernetes.io/instance: cal

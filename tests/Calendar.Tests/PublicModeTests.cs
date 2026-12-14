@@ -121,4 +121,48 @@ public class PublicModeTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    [Fact]
+    public async Task It_shows_two_weeks_from_this_Monday_with_today_and_the_now_line()
+    {
+        var html = await (await Get("/")).Content.ReadAsStringAsync(Ct);
+
+        Assert.Contains("14 – 27 Dec 2026", html);
+        Assert.Contains("Sun 27", html);
+        Assert.DoesNotContain("Mon 28", html);
+        Assert.Contains("strip today", html);
+        Assert.Contains("now-v", html);
+    }
+
+    [Fact]
+    public async Task Prev_and_next_move_two_weeks()
+    {
+        var html = await (await Get("/?from=2026-12-16")).Content.ReadAsStringAsync(Ct);
+
+        Assert.Contains("14 – 27 Dec 2026", html);
+        Assert.Contains("href=\"/?from=2026-11-30\"", html);
+        Assert.Contains("href=\"/?from=2026-12-28\"", html);
+    }
+
+    [Fact]
+    public async Task A_busy_all_day_event_fills_its_day()
+    {
+        _factory.Feeds.Serve(ICloudUrl,
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:1\r\n"
+            + "DTSTART;VALUE=DATE:20261225\r\nDTEND;VALUE=DATE:20261226\r\nSUMMARY:Christmas\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+
+        var html = await (await Get("/")).Content.ReadAsStringAsync(Ct);
+
+        Assert.Contains("Busy all day", html);
+        Assert.DoesNotContain("Christmas", html);
+    }
+
+    [Fact]
+    public async Task It_says_which_time_zone_the_times_are_in_and_when_it_last_updated()
+    {
+        var html = await (await Get("/")).Content.ReadAsStringAsync(Ct);
+
+        Assert.Contains("Times in Lisbon", html);
+        Assert.Contains("Updated 15:30", html);
+    }
 }

@@ -1,0 +1,45 @@
+suite: mode
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: is private by default, behind Cloudflare Access
+    set:
+      cloudflareAccess: { teamDomain: https://n20space.cloudflareaccess.com, audience: abc123 }
+    asserts:
+      - notContains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Calendar__Mode, value: Public }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: CloudflareAccess__Audience, value: abc123 }
+
+  - it: public mode needs no Access settings and passes the page heading
+    set:
+      mode: public
+      publicTitle: Nuno's availability
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Calendar__Mode, value: Public }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Calendar__PublicTitle, value: Nuno's availability }
+      - notContains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: CloudflareAccess__Audience, value: "" }
+
+  - it: public mode ignores Access settings left over from a private release
+    set:
+      mode: public
+      cloudflareAccess: { teamDomain: https://n20space.cloudflareaccess.com, audience: abc123 }
+    asserts:
+      - notContains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: CloudflareAccess__Audience, value: abc123 }
+
+  - it: refuses an unknown mode
+    set:
+      mode: open
+    asserts:
+      - failedTemplate:
+          errorMessage: mode must be private or public

@@ -177,4 +177,34 @@ public class CalendarPageTests : IAsyncLifetime
         Assert.Contains("<meta http-equiv=\"refresh\" content=\"300\"", html);
         Assert.DoesNotContain("<script", html);
     }
+
+    [Fact]
+    public async Task No_class_name_looks_like_an_ad_to_ad_blockers()
+    {
+        // uBlock/AdBlock hide elements by generic class names: a hidden "ad-label" cell shifted the
+        // whole week grid by one column (v0.1.0, Nuno's desktop).
+        var html = await Page("/");
+
+        var classes = System.Text.RegularExpressions.Regex.Matches(html, "class=\"([^\"]*)\"")
+            .SelectMany(m => m.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .ToHashSet();
+        Assert.DoesNotContain(classes, c =>
+            c is "ad" or "ads" or "advert" or "banner" or "sponsor" or "sponsored"
+            || c.StartsWith("ad-", StringComparison.Ordinal) || c.StartsWith("ads-", StringComparison.Ordinal)
+            || c.EndsWith("-ad", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Every_week_grid_cell_says_which_row_and_column_it_goes_in()
+    {
+        // So a cell that is hidden (by an extension, say) leaves a gap instead of shifting the others.
+        var html = await Page("/");
+        var grid = html[html.IndexOf("<div class=\"week\"", StringComparison.Ordinal)..];
+
+        Assert.Contains("<div class=\"hours\" style=\"grid-area:3/1\">", grid);
+        Assert.Contains("<div class=\"allday-label\" style=\"grid-area:2/1\">all day</div>", grid);
+        Assert.Contains("<div class=\"col today\" style=\"grid-area:3/2\">", grid);
+        Assert.Contains("<div class=\"allday\" style=\"grid-area:2/8\">", grid);
+        Assert.Contains("<div class=\"gh\" style=\"grid-area:1/8\">Sun 20</div>", grid);
+    }
 }

@@ -1,0 +1,27 @@
+<section class="mini" aria-label="@M.Title">
+    <h4>@M.Title</h4>
+    <div class="mini-grid">
+        @foreach (var d in new[] { "M", "T", "W", "T", "F", "S", "S" })
+        {
+            <b>@d</b>
+        }
+        @foreach (var row in M.Weeks)
+        {
+            foreach (var day in row)
+            {
+                if (day is null)
+                {
+                    <span></span>
+                }
+                else
+                {
+                    <a class="@M.ClassOf(day.Value)" href="@M.Href(day.Value)">@day.Value.Day</a>
+                }
+            }
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Views.MonthGrid M { get; set; } = default!;
+}

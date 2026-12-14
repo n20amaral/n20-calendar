@@ -3,30 +3,7 @@
     <aside class="sidebar">
         <h1>Calendar</h1>
 
-        <section class="mini" aria-label="@P.MonthTitle">
-            <h4>@P.MonthTitle</h4>
-            <div class="mini-grid">
-                @foreach (var d in new[] { "M", "T", "W", "T", "F", "S", "S" })
-                {
-                    <b>@d</b>
-                }
-                @foreach (var row in P.MonthWeeks)
-                {
-                    var monday = WeekOf(row.First(d => d is not null)!.Value);
-                    foreach (var day in row)
-                    {
-                        if (day is null)
-                        {
-                            <span></span>
-                        }
-                        else
-                        {
-                            <a class="@DayClass(day.Value)" href="@P.WeekHref(monday)">@day.Value.Day</a>
-                        }
-                    }
-                }
-            </div>
-        </section>
+        <MiniMonth M="P.Month" />
 
         <section class="calendars">
             <h4>Calendars</h4>
@@ -85,11 +62,6 @@
 @code {
     [Parameter, EditorRequired] public Views.Planner P { get; set; } = default!;
     [Parameter] public RenderFragment? ChildContent { get; set; }
-
-    private static DateOnly WeekOf(DateOnly day) => Views.WeekLayout.MondayOf(day);
-
-    private string? DayClass(DateOnly day) =>
-        day == P.Today ? "td" : (day >= P.Monday && day < P.Monday.AddDays(7) ? "wk" : null);
 
     private RenderFragment? StaleMark(Feeds.FeedSource s) => s.Error is null
         ? null

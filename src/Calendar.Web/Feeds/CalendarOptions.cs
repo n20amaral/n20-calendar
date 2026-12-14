@@ -7,7 +7,17 @@ public sealed class CalendarOptions
 {
     public const string Section = "Calendar";
 
+    /// <summary>
+    /// Private (the default): the full calendar, behind Cloudflare Access. Public: no login, and only when
+    /// the owner is busy, never what or from which calendar.
+    /// </summary>
+    public CalendarMode Mode { get; set; } = CalendarMode.Private;
+
     public List<FeedOptions> Feeds { get; set; } = [];
+
+    /// <summary>The heading of the public page, e.g. "Nuno's availability".</summary>
+    [Required]
+    public string PublicTitle { get; set; } = "Availability";
 
     /// <summary>The time zone the calendar is shown in (IANA or Windows name).</summary>
     [Required]
@@ -42,4 +52,10 @@ public sealed class FeedOptions
     /// <summary>webcal:// is https:// for calendar apps; HttpClient needs the real scheme.</summary>
     public Uri FetchUri() =>
         new(Url.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase) ? "https://" + Url["webcal://".Length..] : Url);
+}
+
+public enum CalendarMode
+{
+    Private,
+    Public,
 }

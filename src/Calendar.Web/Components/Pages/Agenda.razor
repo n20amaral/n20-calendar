@@ -2,18 +2,28 @@
 @inject Feeds.FeedCache Cache
 @inject Microsoft.Extensions.Options.IOptions<Feeds.CalendarOptions> Options
 @inject TimeProvider Time
+@inject NavigationManager Nav
 
-<PageTitle>Calendar · @P.Range</PageTitle>
+@if (P is not null)
+{
+    <PageTitle>Calendar · @P.Range</PageTitle>
 
-<PlannerShell P="P">
-    <AgendaList P="P" />
-</PlannerShell>
+    <PlannerShell P="P">
+        <AgendaList P="P" />
+    </PlannerShell>
+}
 
 @code {
     [SupplyParameterFromQuery(Name = "week")] public string? WeekParam { get; set; }
 
-    private Views.Planner P = default!;
+    private Views.Planner? P;
 
-    protected override void OnParametersSet() =>
-        P = new Views.Planner(Cache, Options.Value, Time, WeekParam, "/agenda");
+    protected override void OnParametersSet()
+    {
+        // The public instance has no agenda: it would list events one by one.
+        if (Options.Value.Mode == Feeds.CalendarMode.Public)
+            Nav.NotFound();
+        else
+            P = new Views.Planner(Cache, Options.Value, Time, WeekParam, "/agenda");
+    }
 }

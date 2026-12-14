@@ -84,19 +84,5 @@ public sealed class Planner
     public IEnumerable<CalendarEvent> AgendaOf(DayColumn day) =>
         day.AllDay.Concat(day.Blocks.Select(b => b.Event).Distinct());
 
-    /// <summary>The weeks (Monday first) of the month that holds this week's Monday; null = another month.</summary>
-    public IReadOnlyList<DateOnly?[]> MonthWeeks
-    {
-        get
-        {
-            var first = new DateOnly(Monday.Year, Monday.Month, 1);
-            var rows = new List<DateOnly?[]>();
-            for (var monday = WeekLayout.MondayOf(first); monday.Month == first.Month || monday < first; monday = monday.AddDays(7))
-                rows.Add(Enumerable.Range(0, 7).Select(i => monday.AddDays(i))
-                    .Select(d => d.Month == first.Month ? d : (DateOnly?)null).ToArray());
-            return rows;
-        }
-    }
-
-    public string MonthTitle => new DateOnly(Monday.Year, Monday.Month, 1).ToString("MMMM yyyy", En);
+    public MonthGrid Month => new(Monday, Today, Monday, Monday.AddDays(7), WeekHref);
 }

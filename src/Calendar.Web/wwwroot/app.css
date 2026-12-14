@@ -110,3 +110,36 @@ main { padding: 20px 24px; min-width: 0; }
     .desktop-only { display: none; }
     .phone-only { display: block; }
 }
+
+/* Design C "day strips" (public): one bar per day, busy spans in grey, busy-all-day hatched. */
+.calendars i.busy-key { background: #6e7781; border-radius: 3px; }
+.strips { display: grid; gap: 6px; }
+.strip-head, .strip { display: grid; grid-template-columns: 90px 1fr; align-items: center; }
+.scale { position: relative; height: 16px; font-size: 11px; color: var(--muted); }
+.scale i { position: absolute; font-style: normal; transform: translateX(-50%); }
+.strip { font-size: 13px; }
+.strip.weekend .strip-day { color: var(--muted); }
+.strip.today .strip-day { color: var(--now); font-weight: 600; }
+.track {
+    position: relative;
+    height: 30px;
+    border-radius: 6px;
+    background-color: #f6f8fa;
+    background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: var(--step) 100%;
+}
+.span { position: absolute; top: 3px; bottom: 3px; background: #6e7781; border-radius: 4px; }
+.span.allday-span {
+    left: 0;
+    right: 0;
+    padding: 5px 8px;
+    font-size: 11px;
+    color: #424a53;
+    background: repeating-linear-gradient(135deg, #d0d7de 0 6px, #e6e9ed 6px 12px);
+}
+.now-v { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--now); }
+
+@media (max-width: 700px) {
+    .strip-head, .strip { grid-template-columns: 58px 1fr; }
+    .strip-day { font-size: 12px; }
+}

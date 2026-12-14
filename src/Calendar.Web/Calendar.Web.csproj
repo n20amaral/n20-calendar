@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- Container image via `dotnet publish -t:PublishContainer` (no Dockerfile).
+       Chiseled Ubuntu: no shell or package manager, runs as non-root user "app" on port 8080.
+       Not invariant globalization: calendar feeds carry Windows and IANA time zone names. -->
+  <PropertyGroup>
+    <ContainerRegistry>ghcr.io</ContainerRegistry>
+    <ContainerRepository>n20amaral/n20-calendar</ContainerRepository>
+    <ContainerFamily>noble-chiseled-extra</ContainerFamily>
+    <ContainerUser>app</ContainerUser>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ContainerLabel Include="org.opencontainers.image.source" Value="https://github.com/n20amaral/n20-calendar" />
+  </ItemGroup>
+
+</Project>

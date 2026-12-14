@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Calendar.Web/Calendar.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Calendar.Tests/Calendar.Tests.csproj" />
+  </Folder>
+</Solution>

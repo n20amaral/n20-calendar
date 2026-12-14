@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using Calendar.Web.Auth;
 using Calendar.Web.Feeds;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Calendar.Tests;
 
@@ -27,6 +28,9 @@ public class CalendarFactory : WebApplicationFactory<Program>
 
     public CapturedLogs Logs { get; } = new();
 
+    /// <summary>"Now" for the app: Monday 14 December 2026, 15:30 in Lisbon (UTC+0 in winter).</summary>
+    public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 14, 15, 30, 0, TimeSpan.Zero));
+
     /// <summary>Extra settings, e.g. Calendar:Feeds:0:Url, applied before the app starts.</summary>
     public Dictionary<string, string> Settings { get; } = [];
 
@@ -40,6 +44,7 @@ public class CalendarFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
+            services.AddSingleton<TimeProvider>(Time);
             services.AddHttpClient(FeedRefresher.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Feeds);
             services.PostConfigure<JwtBearerOptions>(CloudflareAccessDefaults.AuthenticationScheme, o =>
             {

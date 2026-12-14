@@ -1,5 +1,21 @@
 @page "/"
+@inject Feeds.FeedCache Cache
+@inject Microsoft.Extensions.Options.IOptions<Feeds.CalendarOptions> Options
+@inject TimeProvider Time
 
-<PageTitle>Calendar</PageTitle>
+<PageTitle>Calendar · @P.Range</PageTitle>
 
-<p class="empty">No calendars yet.</p>
+<PlannerShell P="P">
+    @* The grid on desktop; phones get the agenda list instead (CSS). *@
+    <div class="desktop-only"><WeekGrid P="P" /></div>
+    <div class="phone-only"><AgendaList P="P" /></div>
+</PlannerShell>
+
+@code {
+    [SupplyParameterFromQuery(Name = "week")] public string? WeekParam { get; set; }
+
+    private Views.Planner P = default!;
+
+    protected override void OnParametersSet() =>
+        P = new Views.Planner(Cache, Options.Value, Time, WeekParam, "/");
+}

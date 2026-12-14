@@ -1,0 +1,19 @@
+@page "/agenda"
+@inject Feeds.FeedCache Cache
+@inject Microsoft.Extensions.Options.IOptions<Feeds.CalendarOptions> Options
+@inject TimeProvider Time
+
+<PageTitle>Calendar · @P.Range</PageTitle>
+
+<PlannerShell P="P">
+    <AgendaList P="P" />
+</PlannerShell>
+
+@code {
+    [SupplyParameterFromQuery(Name = "week")] public string? WeekParam { get; set; }
+
+    private Views.Planner P = default!;
+
+    protected override void OnParametersSet() =>
+        P = new Views.Planner(Cache, Options.Value, Time, WeekParam, "/agenda");
+}

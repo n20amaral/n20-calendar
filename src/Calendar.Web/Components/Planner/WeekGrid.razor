@@ -1,0 +1,45 @@
+<div class="week" style="--hours:@(P.Week.Hours.Last - P.Week.Hours.First)">
+    <div class="gh"></div>
+    @foreach (var day in P.Week.Days)
+    {
+        <div class="@(day.Date == P.Today ? "gh today" : "gh")">@P.DayLabel(day.Date)</div>
+    }
+
+    <div class="ad-label">all day</div>
+    @foreach (var day in P.Week.Days)
+    {
+        <div class="ad">
+            @foreach (var e in day.AllDay)
+            {
+                <div class="ev" style="--c:@P.ColorOf(e.Source)" title="@e.Title">@e.Title</div>
+            }
+        </div>
+    }
+
+    <div class="hours">
+        @for (var h = P.Week.Hours.First; h < P.Week.Hours.Last; h++)
+        {
+            <div>@($"{h % 24:00}:00")</div>
+        }
+    </div>
+    @foreach (var day in P.Week.Days)
+    {
+        <div class="@(day.Date == P.Today ? "col today" : "col")">
+            @foreach (var b in day.Blocks)
+            {
+                var times = Views.Planner.Times(b.Start, b.End);
+                <div class="@(b.LengthMinutes < 45 ? "ev short" : "ev")" style="@P.BlockStyle(b)" title="@b.Event.Title, @times, @b.Event.Source">
+                    <b>@b.Event.Title</b><span>@times</span>
+                </div>
+            }
+            @if (day.Date == P.Today)
+            {
+                <div class="now" style="top:@P.NowPct"></div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Views.Planner P { get; set; } = default!;
+}

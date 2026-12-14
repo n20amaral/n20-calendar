@@ -9,6 +9,10 @@ public sealed class CalendarOptions
 
     public List<FeedOptions> Feeds { get; set; } = [];
 
+    /// <summary>The time zone the calendar is shown in (IANA or Windows name).</summary>
+    [Required]
+    public string TimeZone { get; set; } = "Europe/Lisbon";
+
     /// <summary>How often every feed is fetched again.</summary>
     [Range(1, 1440)]
     public int RefreshMinutes { get; set; } = 15;

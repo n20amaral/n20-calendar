@@ -1,0 +1,21 @@
+<div class="agenda">
+    @foreach (var day in P.Week.Days)
+    {
+        var events = P.AgendaOf(day).ToList();
+        <section class="@(day.Date == P.Today ? "today" : null)">
+            <h3>@P.DayLabel(day.Date)@(day.Date == P.Today ? " · today" : "")</h3>
+            @if (events.Count == 0)
+            {
+                <p class="nothing">Nothing</p>
+            }
+            @foreach (var e in events)
+            {
+                <div class="row" style="--c:@P.ColorOf(e.Source)"><time>@P.Times(e)</time><i></i><span>@e.Title</span><em>@e.Source</em></div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Views.Planner P { get; set; } = default!;
+}

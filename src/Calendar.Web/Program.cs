@@ -1,3 +1,6 @@
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using Microsoft.Extensions.WebEncoders;
 using Calendar.Web.Auth;
 using Calendar.Web.Components;
 using Calendar.Web.Feeds;
@@ -8,6 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Static server rendering only: the calendar is view-only, so pages need no circuit and
 // any replica can answer any request (no sticky sessions).
 builder.Services.AddRazorComponents();
+// Pages are UTF-8: write "–" and "ção" as they are instead of as &#x2013; escapes. Markup characters are still escaped.
+builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 // Private: every request needs the Cloudflare Access token, not just the ones Access lets through.
 builder.Services.AddCloudflareAccessForEverything();
 builder.Services.AddOptions<CalendarOptions>()

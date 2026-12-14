@@ -12,7 +12,7 @@ public class FeedRefresherTests : IAsyncLifetime
 {
     private const string WorkUrl = "https://outlook.office365.com/owa/calendar/abc/SECRET-WORK/calendar.ics";
     private const string ICloudUrl = "webcal://p01-caldav.icloud.com/published/2/SECRET-ICLOUD";
-    private static readonly DateTimeOffset Soon = DateTimeOffset.UtcNow.Date.AddDays(1).AddHours(9);
+    private static readonly DateTimeOffset Soon = new(2026, 12, 15, 9, 0, 0, TimeSpan.Zero); // the factory's "now" is 14 Dec
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private readonly CalendarFactory _factory = new()

@@ -8,6 +8,15 @@ into one week view, for the n20 homelab. Each event shows only its time and titl
 - Behind Cloudflare Access: every request needs a valid `Cf-Access-Jwt-Assertion`
 - Container image `ghcr.io/n20amaral/n20-calendar`, Helm chart `oci://ghcr.io/n20amaral/charts/n20-calendar`
 
+## Home screen app
+
+Both instances can be added to a phone's home screen (Safari: Share > Add to Home Screen; Chrome: Install app).
+The private one is **mycal** (red page, amber lock) and the public busy-only one is **cal** (grey page, green dot),
+so both can be installed side by side. Icon sources are in `design/`.
+
+On iPhone, a home-screen app keeps its own cookies apart from Safari, so the first open of mycal asks for the
+Cloudflare Access login again.
+
 ## Develop
 
 ```sh

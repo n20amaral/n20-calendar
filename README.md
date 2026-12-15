@@ -17,6 +17,11 @@ so both can be installed side by side. Icon sources are in `design/`.
 On iPhone, a home-screen app keeps its own cookies apart from Safari, so the first open of mycal asks for the
 Cloudflare Access login again.
 
+Edge (and other non-Safari browsers) on iPhone hand "Add to Home Screen" to iOS, which fetches the icon at
+`/apple-touch-icon.png` without the Access cookie. The app serves the icons, `/favicon.ico` and the manifests without
+an Access token, and the private host needs a Cloudflare Access **Bypass** for the same paths:
+`/apple-touch-icon.png`, `/apple-touch-icon-precomposed.png`, `/favicon.ico`, `/icons/*`, `/manifest-private.webmanifest`.
+
 ## Develop
 
 ```sh

@@ -1,9 +1,11 @@
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
+using Calendar.Web;
 using Calendar.Web.Auth;
 using Calendar.Web.Components;
 using Calendar.Web.Feeds;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -59,7 +61,18 @@ app.MapHealthChecks("/healthz", new HealthCheckOptions { Predicate = _ => false 
 // Readiness: checks tagged "ready".
 app.MapHealthChecks("/readyz", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
 
-app.MapStaticAssets();
+// Home screen icons and manifests need no Access token: Edge on iPhone hands "Add to Home Screen" to iOS,
+// which fetches the icon itself without the Access cookie. They hold nothing private (they are in the repo),
+// and Cloudflare Access bypasses the same paths on the private host.
+app.MapStaticAssets().Add(endpoint =>
+{
+    if (endpoint is RouteEndpointBuilder { RoutePattern.RawText: { } route } && HomeScreenIcons.IsPublicAsset(route))
+        endpoint.Metadata.Add(new AllowAnonymousAttribute());
+});
+// iOS asks for these conventional paths when a page is added without Safari; each instance answers with its own icon.
+app.MapGet("/apple-touch-icon.png", HomeScreenIcons.AppleTouchIcon).AllowAnonymous();
+app.MapGet("/apple-touch-icon-precomposed.png", HomeScreenIcons.AppleTouchIcon).AllowAnonymous();
+app.MapGet("/favicon.ico", HomeScreenIcons.Favicon).AllowAnonymous();
 app.MapRazorComponents<App>();
 
 app.Run();

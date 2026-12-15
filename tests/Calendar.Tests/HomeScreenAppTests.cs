@@ -56,7 +56,7 @@ public class HomeScreenAppTests : IAsyncLifetime
     // unless the link asks for them: use-credentials sends the Access cookie, so Access lets it through.
     [Theory]
     [InlineData("/", "<link rel=\"manifest\" href=\"manifest-private.webmanifest\" crossorigin=\"use-credentials\"")]
-    [InlineData("/", "<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"/icons/private-apple-touch-icon.png\"")]
+    [InlineData("/", "<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"/apple-touch-icon.png\"")]
     [InlineData("/", "<link rel=\"icon\" type=\"image/png\" href=\"icons/private-favicon-32.png\"")]
     [InlineData("/", "<meta name=\"apple-mobile-web-app-title\" content=\"mycal\"")]
     [InlineData("/", "<meta name=\"apple-mobile-web-app-capable\" content=\"yes\"")]
@@ -74,7 +74,7 @@ public class HomeScreenAppTests : IAsyncLifetime
 
     [Theory]
     [InlineData("<link rel=\"manifest\" href=\"manifest-public.webmanifest\"")]
-    [InlineData("<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"/icons/public-apple-touch-icon.png\"")]
+    [InlineData("<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"/apple-touch-icon.png\"")]
     [InlineData("<link rel=\"icon\" type=\"image/png\" href=\"icons/public-favicon-32.png\"")]
     [InlineData("<meta name=\"apple-mobile-web-app-title\" content=\"cal\"")]
     [InlineData("<meta name=\"apple-mobile-web-app-capable\" content=\"yes\"")]
@@ -136,11 +136,63 @@ public class HomeScreenAppTests : IAsyncLifetime
         Assert.Equal(size, BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)));
     }
 
-    [Fact]
-    public async Task The_private_manifest_still_needs_Cloudflare_Access()
+    // Edge on iPhone adds the page through iOS, which asks for the icon itself, at the conventional root paths
+    // and without the Access cookie. So the icons and manifests need no Access token (they are in this public
+    // repo anyway), and Cloudflare Access bypasses these paths on mycal.n20.space.
+    [Theory]
+    [InlineData("/apple-touch-icon.png", "private-apple-touch-icon.png")]
+    [InlineData("/apple-touch-icon-precomposed.png", "private-apple-touch-icon.png")]
+    [InlineData("/favicon.ico", "private-favicon.ico")]
+    [InlineData("/icons/private-apple-touch-icon.png", "private-apple-touch-icon.png")]
+    [InlineData("/icons/private-icon-192.png", "private-icon-192.png")]
+    [InlineData("/manifest-private.webmanifest", "manifest-private.webmanifest")]
+    public async Task Private_icons_and_manifest_load_without_Access(string path, string file)
     {
-        var response = await Get(_private, _private.CreateClient(new() { AllowAutoRedirect = false }), "/manifest-private.webmanifest");
+        var response = await Get(_private, _private.CreateClient(new() { AllowAutoRedirect = false }), path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(await WwwRoot(file), await response.Content.ReadAsByteArrayAsync(Ct));
+    }
+
+    [Theory]
+    [InlineData("/apple-touch-icon.png", "public-apple-touch-icon.png")]
+    [InlineData("/apple-touch-icon-precomposed.png", "public-apple-touch-icon.png")]
+    [InlineData("/favicon.ico", "public-favicon.ico")]
+    public async Task The_public_root_icons_are_the_cal_icons(string path, string file)
+    {
+        var response = await GetPublic(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(await WwwRoot(file), await response.Content.ReadAsByteArrayAsync(Ct));
+    }
+
+    [Theory]
+    [InlineData("/apple-touch-icon.png", "image/png")]
+    [InlineData("/favicon.ico", "image/x-icon")]
+    public async Task Root_icons_have_their_image_type(string path, string type)
+    {
+        var response = await GetPrivate(path);
+
+        Assert.Equal(type, response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/agenda")]
+    [InlineData("/app.css")]
+    public async Task Everything_else_on_the_private_calendar_still_needs_Access(string path)
+    {
+        var response = await Get(_private, _private.CreateClient(new() { AllowAutoRedirect = false }), path);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    private static async Task<byte[]> WwwRoot(string file)
+    {
+        var dir = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(dir, "src")))
+            dir = Path.GetDirectoryName(dir)!;
+        var name = file.EndsWith(".webmanifest") ? file : Path.Combine("icons", file);
+        return await File.ReadAllBytesAsync(Path.Combine(dir, "src", "Calendar.Web", "wwwroot", name), Ct);
     }
 }

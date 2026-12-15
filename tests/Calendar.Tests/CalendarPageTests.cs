@@ -170,12 +170,14 @@ public class CalendarPageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_page_reloads_itself_every_5_minutes_without_any_JavaScript()
+    public async Task The_page_reloads_itself_every_5_minutes_without_Blazor()
     {
         var html = await Page("/");
 
         Assert.Contains("<meta http-equiv=\"refresh\" content=\"300\"", html);
-        Assert.DoesNotContain("<script", html);
+        Assert.DoesNotContain("blazor", html, StringComparison.OrdinalIgnoreCase);
+        // The one script is the phone swipe (SwipeTests); nothing else.
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "<script"));
     }
 
     [Fact]

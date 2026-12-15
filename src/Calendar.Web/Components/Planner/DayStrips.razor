@@ -22,9 +22,9 @@
 
     <main>
         <nav class="bar">
-            <a class="btn" href="@A.Href(A.Monday.AddDays(-Views.Availability.Days))" aria-label="Previous two weeks">‹</a>
+            <a class="btn" rel="prev" href="@A.Href(A.Monday.AddDays(-Views.Availability.Days))" aria-label="Previous two weeks">‹</a>
             <h2 class="range">@A.Range</h2>
-            <a class="btn" href="@A.Href(A.Monday.AddDays(Views.Availability.Days))" aria-label="Next two weeks">›</a>
+            <a class="btn" rel="next" href="@A.Href(A.Monday.AddDays(Views.Availability.Days))" aria-label="Next two weeks">›</a>
             <a class="btn" href="/">Today</a>
         </nav>
 

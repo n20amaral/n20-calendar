@@ -30,7 +30,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    @* No JavaScript: the page reloads itself to pick up new events and move the now line. *@
+    @* The page reloads itself to pick up new events and move the now line (no Blazor script). *@
     <meta http-equiv="refresh" content="300" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <HeadOutlet />
@@ -39,6 +39,8 @@
 <body>
     @* Static server rendering only: no Blazor script, no circuit, no WebSocket. Every replica can answer any request. *@
     <Routes />
+    @* The only script: swipe left or right on a phone to change week. The ‹ › buttons work without it. *@
+    <script src="@Assets["js/swipe.js"]" defer></script>
 </body>
 
 </html>

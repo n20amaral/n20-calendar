@@ -38,9 +38,9 @@
 
     <main>
         <nav class="bar">
-            <a class="btn" href="@P.WeekHref(P.Monday.AddDays(-7))" aria-label="Previous week">‹</a>
+            <a class="btn" rel="prev" href="@P.WeekHref(P.Monday.AddDays(-7))" aria-label="Previous week">‹</a>
             <h2 class="range">@P.Range</h2>
-            <a class="btn" href="@P.WeekHref(P.Monday.AddDays(7))" aria-label="Next week">›</a>
+            <a class="btn" rel="next" href="@P.WeekHref(P.Monday.AddDays(7))" aria-label="Next week">›</a>
             <a class="btn" href="@P.Path">Today</a>
             <span class="views">
                 <a class="@(P.Path == "/" ? "on" : null)" href="/?week=@P.Monday.ToString("yyyy-MM-dd")">Week</a>
